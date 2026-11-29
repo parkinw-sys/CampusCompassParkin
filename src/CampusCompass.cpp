@@ -6,6 +6,9 @@
 #include <fstream>
 #include <sstream>
 #include <regex>
+#include <queue>
+#include <array>
+#include <algorithm>
 
 using namespace std;
 
@@ -168,7 +171,7 @@ string CampusCompass::ParseCommand(const string &command) {
 }
 
 bool CampusCompass::insert(const string& name, const int& ufid, const int& home_id, const vector<string>& classes_taking)  {
-    if (validateRegistered(ufid)) {// making sure the student is unique
+    if (!validateUFID(ufid) || validateRegistered(ufid) || !validateLocation(home_id)) {// making sure the student is unique
         return false;
     } // THIS ONE HAS TO BE VALIDATED OUTSIDE THE FUNCTION, OR ELSE IT WILL DO HALF OF IT AND THEN HALT WHICH IS BAD
     student_info[ufid] = make_pair(name, home_id);
@@ -281,13 +284,113 @@ int CampusCompass::checkEdgeBad(const int& id_a, const int& id_b) { // -1 dne, 0
     return -1;
 }
 
-bool CampusCompass::isConnected(const int& id_a, const int& id_b) {
+bool CampusCompass::isConnected(const int& id_a, const int& id_b) { // me when BFS s-t path
+    queue<int> q;
+    unordered_set<int> seen;
+    q.push(id_a);
+    seen.insert(id_a);
+    while (!q.empty()) {
+        int source = q.front();
+        q.pop();
+        for (const EdgeInfo e: graph[source]) { // i could do the .count to skip iterating to find if id_b is adjacent, but i have to loop regardless to add all unseen ones so might as well
+            if (e.to == id_b && !e.closed) {
+                return true;
+            }
+            if (!seen.count(e.to) && !e.closed) {
+                seen.insert(e.to);
+                q.push(e.to);
+            }
+        }
+    }
+
     return false;
 }
 
-vector<pair<int,int>> CampusCompass::getShortestEdges(const int& ufid) {
-    vector<pair<int,int>> edges = {};
-    return edges;
+const pair<array<int,57>, array<int,57>> CampusCompass::getDijkstraMap(const int& source_loc) { // me when dijkstras
+    //vector<int> locations(student_schedule[ufid].size(), -1); // i need to browse cppref more this is cool
+    array<int,57> dv; // index is location, so ignoring 0 to makeit match
+    array<int,57> pv;
+    dv.fill(INT_MAX);
+    pv.fill(-1);
+
+    unordered_set<int> visited;
+    dv[source_loc] = 0;
+    for (int n = 1; n <= 56; n++) { // probably skims out one that are unreachable
+        int next_index = -1;
+        int min_value = INT_MAX;
+        for (int i = 1; i < static_cast<int>(dv.size()); i++) { // O(56) hmmmmm do i hear constanttttttt
+            if (!visited.count(i) && dv[i] < min_value) { // shoullllldddddd skim out ones that are unreachable, since they will still be at dv = INT_MAX
+                next_index = i;
+                min_value = dv[i];
+            }
+        }
+        if (next_index > 0) {
+            visited.insert(next_index);
+            for (EdgeInfo edge : graph[next_index]) { // all adjacents, next index is "u" and the edge is "v"
+                if (dv[next_index] + edge.time < dv[edge.to] && !visited.count(edge.to) && !edge.closed) {
+                    dv[edge.to] = dv[next_index] + edge.time;
+                    pv[edge.to] = next_index;
+                }
+            }
+        } // else break maybe?
+    }
+    // for (int i = 0; i <= 56; i++) {
+    //     cout <<i << ", " << dv[i] << ", " << pv[i] << endl;
+    // }
+    return {dv,pv};
+}
+
+vector<string> CampusCompass::printShortestEdges(const int& ufid) {
+    if (!validateUFID(ufid) || !validateRegistered(ufid)) {
+        return {{"Bad", "Read"}};
+    }
+    auto dp = getDijkstraMap(student_info[ufid].second);
+    vector<string> result;
+    for (string class_code : student_schedule[ufid]) {
+        int dist = dp.first[classes[class_code].second];
+        if (dist != INT_MAX) {
+            result.emplace_back(class_code + ": " + to_string(dist));
+        } else {
+            result.emplace_back(class_code + ": -1");
+        }
+    }
+    sort(result.begin(), result.end());
+    result.emplace(result.begin(),"Time For Shortest Edges: " + student_info[ufid].first);
+    return result;
+}
+
+int CampusCompass::printStudentZone(const int& ufid) { // me when prims
+    if (!validateUFID(ufid) || !validateRegistered(ufid)) {
+        return -900; // because
+    }
+    auto dp = getDijkstraMap(student_info[ufid].second);
+    unordered_set<int> subgraph;
+    for (string class_code : student_schedule[ufid]) { // POSSIBLY this takes O(E), i think
+        int locId = classes[class_code].second; // location of the class
+        while (locId != -1 && !subgraph.count(locId) && dp.first[locId] < INT_MAX) {
+            subgraph.insert(locId);
+            locId = dp.second[locId];
+        }
+    } // after this, the sub graph has all the location ids we need to MST
+    unordered_set<int> primsIn;
+    auto iter = subgraph.begin();
+    primsIn.insert(*iter);
+    subgraph.erase(*iter);
+    int mst = 0;
+    while (!subgraph.empty()) {
+        EdgeInfo min_edge = EdgeInfo(-1,900);
+        for (int loc : primsIn) { // finding minimum valid edge, O(E) of mst
+            for (EdgeInfo edge : graph[loc]) {
+                if (edge.time < min_edge.time && subgraph.count(edge.to) && !primsIn.count(edge.to) && !subgraph.count(loc) && primsIn.count(loc)) { // only using the one with "to" outside to i dont have to dig up the "from" in the other case.
+                    min_edge = edge;
+                }
+            }
+        }
+        mst += min_edge.time;
+        primsIn.insert(min_edge.to);
+        subgraph.erase(min_edge.to);
+    }
+    return mst;
 }
 
 bool CampusCompass::validateUFID(const int& ufid) { // only for use when inserting a new student, because it contains uniqueness
@@ -300,12 +403,8 @@ bool CampusCompass::validateUFID(const int& ufid) { // only for use when inserti
     }
 }
 
-bool CampusCompass::validateRegistered(const int& ufid) {
-    try {
-        return this->student_info.count(ufid);
-    } catch (...) {
-        return false;
-    }
+bool CampusCompass::validateRegistered(const int& ufid) { // extremely necessary lol
+    return this->student_info.count(ufid);
 }
 
 bool CampusCompass::validateName(const string& name) {
@@ -333,11 +432,13 @@ bool CampusCompass::validateLocation(const int& loc_id) {
         return false;
     }
 }
-
-void CampusCompass::printShortestEdges(const int& ufid) {
-
+bool CampusCompass::validateAdjacent(const int& from, const int& to) {
+    try {
+        return graph[from].count(to) && !graph[from].find(to)->closed; // the first is nullptr catching
+    } catch (...) {
+        return false;
+    }
 }
 
-int CampusCompass::printStudentzone(const int& ufid) {
-    return 0;
-}
+
+

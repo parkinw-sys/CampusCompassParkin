@@ -34,7 +34,7 @@ struct EdgeHash {
 class CampusCompass {
 private:
     // Think about what member variables you need to initialize
-    // pretty sparse since paths tend to not overlap, so an adjacency list. contains a vector for the "to" vertex, along with the time and a "unwalkable" boolean
+    // pretty sparse since paths tend to not overlap, so an adjacency "set". contains a set for the "to" vertex, along with the time and a "unwalkable" boolean
     unordered_map<int, unordered_set<EdgeInfo, EdgeHash>> graph; // make graph from prev data, we dont add or remove nodes/edges. Also remember that these are undirected, and the boolean should be false bc it represents "CLOSED"
     unordered_map<int, pair<string, int>> student_info; // student id to their residence id and name
     unordered_map<int, unordered_set<string>> student_schedule; // student id to set of the classes they are in
@@ -42,14 +42,14 @@ private:
     unordered_map<string, pair<unordered_set<int>,int>> classes; // class id with a pair containing the set of student ids and location id
 
     bool addClass(const int& id, const string& class_code);
-    vector<pair<int,int>> getShortestEdges(const int& ufid); // returns the edges, dijkstras
+    const pair<array<int,57>, array<int,57>> getDijkstraMap(const int& source_loc); // returns the class_code, distance, and edges, dijkstras
     bool validateUFID(const int& ufid);
     bool validateRegistered(const int& ufid);
     bool validateName(const string& name); // helper regex functions, for the simple ones on canvas
     bool validateClass(const string& class_code);
     bool validateLocation(const int& loc_id);
+    bool validateAdjacent(const int& from, const int& to);
 
-public:
     bool insert(const string& name, const int& ufid, const int& home_id, const vector<string>& classes_taking);
     bool remove(const int& ufid);
     bool dropClass(const int& ufid, const string& class_code);
@@ -58,9 +58,9 @@ public:
     bool toggleEdges(const vector<pair<int, int>>& edges);
     int checkEdgeBad(const int& id_a, const int& id_b); // -1 dne, 0 open, 1 closed. if doing boolean, -1 does mean true, so beware
     bool isConnected(const int& id_a, const int& id_b);
-    void printShortestEdges(const int& ufid);
-    int printStudentzone(const int& ufid); // prints MST cost, probably kruskals?
-
+    vector<string> printShortestEdges(const int& ufid);
+    int printStudentZone(const int& ufid); // prints MST cost
+public:
     // maybe we use actual error throwing thats caught in main for stuff like this, hmmmmm so i dont need to like pass along "all good" values. maybe a good idea to pass along anyways
     // Think about what helper functions you will need in the algorithm, remember all of these need to print successful at some point
     CampusCompass(); // constructor
@@ -69,3 +69,4 @@ public:
 
 
 };
+
