@@ -94,8 +94,8 @@ TEST_CASE("CSV Parsing", "[flag]") { // can someone please comment on my submiss
   }
   SECTION("Registered") {
     p.insert("Will P", 12345678, 50,{"COP3503", "CEN3031", "MAC2312"});
-    REQUIRE(p.validateRegistered(12345678));
-    REQUIRE(!p.validateRegistered(91919191));
+    REQUIRE(p.validateEnrolled(12345678));
+    REQUIRE(!p.validateEnrolled(91919191));
   }
   SECTION("UFID") { // non-int checking is done outside this function
     REQUIRE(p.validateUFID(12345678));

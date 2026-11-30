@@ -40,15 +40,16 @@ private:
     unordered_map<int, unordered_set<string>> student_schedule; // student id to set of the classes they are in
     unordered_map<int, string> loc_name; // i freaking love sets and maps
     unordered_map<string, pair<unordered_set<int>,int>> classes; // class id with a pair containing the set of student ids and location id
+    bool addClass(const int& ufid, const string& class_code);
 
-    bool addClass(const int& id, const string& class_code);
-    const pair<array<int,57>, array<int,57>> getDijkstraMap(const int& source_loc); // returns the class_code, distance, and edges, dijkstras
+    pair<vector<int>, vector<int>> getDijkstraMap(const int& source_loc); // returns the class_code, distance, and edges, dijkstras
     bool validateUFID(const int& ufid);
-    bool validateRegistered(const int& ufid);
+    bool validateEnrolled(const int& ufid);
     bool validateName(const string& name); // helper regex functions, for the simple ones on canvas
     bool validateClass(const string& class_code);
     bool validateLocation(const int& loc_id);
     bool validateAdjacent(const int& from, const int& to);
+    bool validateRegistered(const int& ufid, const string& class_code);
 
     bool insert(const string& name, const int& ufid, const int& home_id, const vector<string>& classes_taking);
     bool remove(const int& ufid);
