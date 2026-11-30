@@ -159,7 +159,7 @@ string CampusCompass::ParseCommand(const string &command) {
                 edges.emplace_back(from, to);
             }
             if (count == n && this->toggleEdges(edges)) {
-                result = "success";
+                result = "successful";
             }
 
         } else if (main == "checkEdgeStatus") {
@@ -181,7 +181,7 @@ string CampusCompass::ParseCommand(const string &command) {
             int locB;
             args >> locA >> locB;
             if (args && !(args >> ws) && this->isConnected(locA, locB)) {
-                result = "success";
+                result = "successful";
             }
         } else if (main == "printShortestEdges") {
             int ufid;
@@ -193,6 +193,7 @@ string CampusCompass::ParseCommand(const string &command) {
                     result += component; // each component is just one line in the output string
                     result += "\n";
                 }
+                result.pop_back(); // removing the final \n
             }
         } else if (main == "printStudentZone") {
             int ufid;

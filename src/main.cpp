@@ -9,7 +9,9 @@ int main() {
     CampusCompass compass;
 
     // ingest CSV data
-    compass.ParseCSV("../data/edges.csv", "../data/classes.csv");
+    if (!compass.ParseCSV("data/edges.csv", "data/classes.csv")) {
+        cout << "Bad parsing" << endl;
+    }
 
     // the below is example code for parsing commandline input
     int no_of_lines;
