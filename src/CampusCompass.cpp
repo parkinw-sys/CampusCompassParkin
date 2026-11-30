@@ -12,10 +12,27 @@
 using namespace std;
 
 CampusCompass::CampusCompass() {
+    this->graph = {};
     this->student_info = {};
+    this->student_schedule = {};
     this->loc_name = {};
-    this->classes = {};
-
+    this->classes = {}; // wow this is a very eventful constructor
+    /*
+     * this->graph maps a location id to an EdgeInfo object, representing an edge with a
+     * location id "to", time, and closed boolean. graph represents an adjacency list, though with an unordered_set
+     * to have O(1) .find
+     *
+     * student_info maps a student's UFID to a pair containing that student's name,
+     * and the location id of where they live
+     *
+     * student_schedule maps a student's UFID to an unordered set containing all the class codes corresponding to
+     * classes they are in, and is refered to as the "schedule", or being "registered" in that class in comments below
+     *
+     * loc_name maps a location id to it's name. simple
+     *
+     * classes maps a class code string, ie COP3503, to both the location id of the classroom, and an unordered set
+     * containing the UFIDs of the students registered for that class, referred to as the "roster" (graph[class_code].first)
+     */
 }
 /*
  * This is the function that loads the CSVs into the
